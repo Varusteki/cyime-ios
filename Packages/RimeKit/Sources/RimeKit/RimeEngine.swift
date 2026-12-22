@@ -6,6 +6,10 @@ import CRimeBridge
 /// 线程模型：所有 librime 调用都经由内部串行队列 `queue` 执行，对外暴露的方法可安全地从
 /// 任意线程调用；不要在本引擎的调用栈里再次调用本引擎（避免死锁）。
 ///
+/// 进程级限制：librime（带 glog）每个进程只能初始化一次，`shutdown()` 调用 `RimeFinalize()`
+/// 之后无法在同一进程内再次初始化（会抛 `RimeError.initializationFailed`，不会崩溃）。
+/// 因此整个进程应只保留一个 `RimeEngine` 实例；测试等场景请共享同一实例。
+///
 /// 生命周期：
 /// ```swift
 /// let engine = try RimeEngine(directories: dirs)

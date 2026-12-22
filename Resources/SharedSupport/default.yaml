@@ -13,3 +13,14 @@ switcher:
 
 menu:
   page_size: 5
+
+# 控制 ascii_composer 的切换键，避免启动时刷 "Missing ascii bindings"。
+ascii_composer:
+  good_old_caps_lock: true
+  switch_key:
+    Shift_L: commit_code
+    Shift_R: inline_ascii
+    Control_L: noop
+    Control_R: noop
+    Caps_Lock: clear
+    Escape: noop

@@ -12,6 +12,16 @@
 #include <cstring>
 #include <string>
 
+// librime（glog）是进程级单次初始化：RimeInitialize 会调用 InitGoogleLogging，
+// RimeFinalize 之后再次初始化会触发 glog 的 "called InitGoogleLogging() twice" 致命错误。
+// 这里用进程级状态机阻止二次初始化，让上层拿到 NO/初始化失败而不是直接崩溃。
+typedef NS_ENUM(NSInteger, CRimeProcessState) {
+    CRimeProcessUninitialized = 0,
+    CRimeProcessInitialized,
+    CRimeProcessFinalized,
+};
+static CRimeProcessState sProcessState = CRimeProcessUninitialized;
+
 @implementation CRimeTraits
 
 - (instancetype)initWithSharedDataDir:(NSString *)sharedDataDir
@@ -114,6 +124,15 @@
     if (_initialized) {
         return YES;
     }
+    // 进程内已有引擎完成过初始化（librime 为全局状态）：直接复用，不再调用 setup/initialize。
+    if (sProcessState == CRimeProcessInitialized) {
+        _initialized = YES;
+        return YES;
+    }
+    // 已 finalize 的进程无法再次初始化（glog 限制），返回失败由上层处理。
+    if (sProcessState == CRimeProcessFinalized) {
+        return NO;
+    }
     if (!_api) {
         _api = rime_get_api();
     }
@@ -125,6 +144,7 @@
     _api->setup(&traits);
     _api->initialize(&traits);
     _initialized = YES;
+    sProcessState = CRimeProcessInitialized;
     return YES;
 }
 
@@ -136,6 +156,7 @@
         _api->finalize();
     }
     _initialized = NO;
+    sProcessState = CRimeProcessFinalized;
 }
 
 - (BOOL)deployWithFullCheck:(BOOL)fullCheck {

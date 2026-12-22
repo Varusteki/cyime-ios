@@ -75,7 +75,8 @@ final class AppModel: ObservableObject {
             }
 
             engine.closeSession(session)
-            engine.shutdown()
+            // 不调用 engine.shutdown()：librime/glog 每个进程只能初始化一次，
+            // finalize 后再次初始会失败；保持进程级初始化，重复点击自测可复用同一引擎状态。
         } catch {
             append("✗ 自测失败: \(error.localizedDescription)")
         }
