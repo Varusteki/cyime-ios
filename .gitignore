@@ -1,0 +1,21 @@
+# 本地构建产物 / 依赖缓存
+build/
+DerivedData/
+*.xcarchive
+*.ipa
+.DS_Store
+
+# XcodeGen 生成，运行 Scripts/bootstrap.sh 重建
+CyIME.xcodeproj/
+Config/CyIME-Info.plist
+Config/CyIMEKeyboard-Info.plist
+
+# 预编译 librime 依赖（Scripts/fetch-librime-ios.sh 下载）
+Packages/RimeKit/Vendor/*.xcframework
+
+# SwiftPM
+.build/
+.swiftpm/
+Packages/*/.build/
+Packages/*/.swiftpm/
+.xcresult/

@@ -1,0 +1,150 @@
+# =============================================================================
+# CyIME iOS 工程定义（XcodeGen）
+# 生成：Scripts/bootstrap.sh（xcodegen generate）→ CyIME.xcodeproj（不提交仓库）
+# =============================================================================
+name: CyIME
+options:
+  minimumXcodeGenVersion: "2.38.0"
+  deploymentTarget:
+    iOS: "17.0"
+  createIntermediateGroups: true
+  groupSortPosition: top
+
+configs:
+  Debug: debug
+  Release: release
+
+configFiles:
+  Debug: Config/Shared.xcconfig
+  Release: Config/Shared.xcconfig
+
+packages:
+  CoreKit:
+    path: Packages/CoreKit
+  StorageKit:
+    path: Packages/StorageKit
+  RimeKit:
+    path: Packages/RimeKit
+
+targets:
+  # ---------------------------------------------------------------------------
+  # 主 App（SwiftUI）：引导、方案/部署、外观、M0 自测入口
+  # ---------------------------------------------------------------------------
+  CyIME:
+    type: application
+    platform: iOS
+    sources:
+      - path: App
+      - path: Resources/SharedSupport
+        type: folder
+        buildPhase: resources
+    dependencies:
+      - package: CoreKit
+      - package: StorageKit
+      - package: RimeKit
+      - target: CyIMEKeyboard
+        embed: true
+    configFiles:
+      Debug: Config/Shared.xcconfig
+      Release: Config/Shared.xcconfig
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(CYIME_BUNDLE_ID)
+        PRODUCT_NAME: CyIME
+        CODE_SIGN_ENTITLEMENTS: Config/CyIME.entitlements
+        GENERATE_INFOPLIST_FILE: NO
+        SWIFT_VERSION: "5.9"
+        TARGETED_DEVICE_FAMILY: "1,2"
+        LD_RUNPATH_SEARCH_PATHS: "$(inherited) @executable_path/Frameworks"
+    info:
+      path: Config/CyIME-Info.plist
+      properties:
+        CFBundleDisplayName: CyIME
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        UILaunchScreen: {}
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: false
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+
+  # ---------------------------------------------------------------------------
+  # 键盘扩展（UIKit）：M0 仅验证系统能加载扩展并完成 insertText/deleteBackward
+  # ---------------------------------------------------------------------------
+  CyIMEKeyboard:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: KeyboardExtension
+    configFiles:
+      Debug: Config/Shared.xcconfig
+      Release: Config/Shared.xcconfig
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(CYIME_KEYBOARD_BUNDLE_ID)
+        PRODUCT_NAME: CyIMEKeyboard
+        CODE_SIGN_ENTITLEMENTS: Config/CyIMEKeyboard.entitlements
+        APPLICATION_EXTENSION_API_ONLY: YES
+        SKIP_INSTALL: YES
+        GENERATE_INFOPLIST_FILE: NO
+        SWIFT_VERSION: "5.9"
+        TARGETED_DEVICE_FAMILY: "1,2"
+        LD_RUNPATH_SEARCH_PATHS: "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks"
+    info:
+      path: Config/CyIMEKeyboard-Info.plist
+      properties:
+        CFBundleDisplayName: CyIME 键盘
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.keyboard-service
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).KeyboardViewController
+          NSExtensionAttributes:
+            IsASCIICapable: false
+            PrefersRightToLeft: false
+            RequestsOpenAccess: true
+
+  # ---------------------------------------------------------------------------
+  # RimeKit 端到端测试（iOS 模拟器）
+  # ---------------------------------------------------------------------------
+  CyIMETests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: Packages/RimeKit/Tests/RimeKitTests/RimeEngineTests.swift
+      - path: Packages/RimeKit/Tests/RimeKitTests/Fixtures
+        type: folder
+        buildPhase: resources
+    dependencies:
+      - package: RimeKit
+      - package: CoreKit
+      - package: StorageKit
+    configFiles:
+      Debug: Config/Shared.xcconfig
+      Release: Config/Shared.xcconfig
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(CYIME_TESTS_BUNDLE_ID)
+        GENERATE_INFOPLIST_FILE: YES
+        SWIFT_VERSION: "5.9"
+        LD_RUNPATH_SEARCH_PATHS: "$(inherited) @executable_path/Frameworks @loader_path/Frameworks"
+
+schemes:
+  CyIME:
+    build:
+      targets:
+        CyIME: all
+    run:
+      config: Debug
+    test:
+      config: Debug
+      targets:
+        - CyIMETests
+  CyIMETests:
+    build:
+      targets:
+        CyIMETests: [test]
+    test:
+      config: Debug
+      targets:
+        - CyIMETests

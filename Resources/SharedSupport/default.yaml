@@ -1,0 +1,15 @@
+# CyIME iOS M0 最小测试配置（仅用于 RimeKit 单测与主 App 自测）
+config_version: "0.1"
+
+schema_list:
+  - schema: cyime_test
+
+switcher:
+  caption: 〔CyIME〕
+  hotkeys:
+    - F4
+  save_options:
+    - ascii_mode
+
+menu:
+  page_size: 5

@@ -1,0 +1,10 @@
+# CyIME iOS M0 最小测试词典：仅包含 nihao → 你好 所需的条目。
+---
+name: cyime_test
+version: "0.1"
+sort: by_weight
+use_preset_vocabulary: false
+...
+你	ni	100
+好	hao	100
+你好	ni hao	1000

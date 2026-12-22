@@ -1,0 +1,96 @@
+name: iOS Build, Test & Unsigned IPA
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write # 打 tag 时创建 Release 并上传 IPA
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-test-package:
+    name: Test & Package (unsigned IPA)
+    # 注意：预编译 librime 只有 ios-arm64 + ios-arm64-simulator 切片，
+    # 模拟器测试必须在 Apple Silicon 的 macOS runner 上跑。
+    runs-on: macos-15
+    timeout-minutes: 45
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Show toolchain & runner arch
+        run: |
+          sw_vers
+          uname -m
+          xcodebuild -version
+          swift --version
+          if [ "$(uname -m)" != "arm64" ]; then
+            echo "::error::当前 runner 是 $(uname -m)，预编译 librime 仅含 arm64 切片，需要 Apple Silicon runner（macos-15 标准 runner）。"
+            exit 1
+          fi
+
+      - name: Install XcodeGen
+        run: |
+          if ! command -v xcodegen >/dev/null 2>&1; then
+            brew install xcodegen
+          fi
+
+      - name: Cache prebuilt librime xcframeworks
+        uses: actions/cache@v4
+        with:
+          path: build/vendor-cache
+          key: librime-xcframeworks-librimekit-v0.1.0
+
+      - name: Fetch librime xcframeworks (pinned sha256)
+        run: |
+          chmod +x Scripts/*.sh
+          Scripts/fetch-librime-ios.sh
+
+      - name: Generate Xcode project
+        run: Scripts/bootstrap.sh
+
+      - name: Run tests (CoreKit / StorageKit / RimeKit on simulator)
+        run: Scripts/test.sh
+
+      - name: Package unsigned IPA
+        run: Scripts/package-unsigned-ipa.sh
+
+      - name: Upload unsigned IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: CyIME-unsigned-ipa
+          path: build/CyIME-unsigned.ipa
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload build logs on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-failure-logs
+          path: |
+            build/archive.log
+            build/build.log
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - name: Publish GitHub Release (tags only)
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          IPA="build/CyIME-unsigned.ipa"
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            gh release create "$TAG" --title "CyIME iOS $TAG" --generate-notes
+          fi
+          gh release upload "$TAG" "$IPA" --clobber
+          echo "Release: https://github.com/${GITHUB_REPOSITORY}/releases/tag/${TAG}"
