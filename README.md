@@ -127,7 +127,7 @@ RimeKit 用例清单（`Packages/RimeKit/Tests/RimeKitTests/RimeEngineTests.swif
 - `Scripts/fetch-librime-ios.sh` 下载的 xcframework 来自开源打包仓库 **LibrimeKit v0.1.0**
   （`zhanggenlove/LibrimeKit`，BSD-3-Clause），内含 librime 1.16.1（`-DENABLE_LOGGING=OFF`）及
   Boost / LevelDB / Marisa / OpenCC / yaml-cpp 的 iOS 静态库。每个 zip 都按固定 sha256 校验。
-- `Packages/RimeKit/Sources/CRimeBridge/include/rime_api.h` 取自 librime 1.16.1（BSD License，保留原版权头）。
+- `Packages/RimeKit/Sources/CRimeBridge/private_include/rime_api.h` 取自 librime 1.16.1（BSD License，保留原版权头）。
 - **后续计划**：在 Mac 上补齐“从源码构建 librime.xcframework”的可复现脚本，替换第三方预编译产物；
   M0 先采用带校验的固定版本以保证链路可跑通。
 - 测试用最小方案（`cyime_test.*`）为自写示例，不含任何第三方词库；雾凇拼音等正式数据在 M1 接入。

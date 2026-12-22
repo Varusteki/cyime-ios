@@ -42,6 +42,7 @@ let package = Package(
             path: "Sources/CRimeBridge",
             publicHeadersPath: "include",
             cxxSettings: [
+                .headerSearchPath("private_include"),
                 .unsafeFlags(["-std=c++17", "-fobjc-arc"]),
             ],
             linkerSettings: [

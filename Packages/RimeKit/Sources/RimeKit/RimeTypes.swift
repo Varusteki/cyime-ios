@@ -1,4 +1,5 @@
 import Foundation
+import CRimeBridge
 
 /// RimeKit 对外错误。
 public enum RimeError: Error, LocalizedError, Equatable, Sendable {

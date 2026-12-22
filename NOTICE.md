@@ -16,7 +16,7 @@
 
 说明：
 
-- `Packages/RimeKit/Sources/CRimeBridge/include/rime_api.h` 来自 librime 1.16.1（BSD-3-Clause，保留原版权头）。
+- `Packages/RimeKit/Sources/CRimeBridge/private_include/rime_api.h` 来自 librime 1.16.1（BSD-3-Clause，保留原版权头）。
 - 预编译 xcframework 不提交到本仓库；`Scripts/fetch-librime-ios.sh` 每次下载均按固定 sha256 校验。
   后续版本会改为从源码构建（见 `README.md`）。
 - 测试用 `cyime_test` 方案与词典为自写示例，不含任何第三方词库；雾凇拼音等正式 Rime 方案在其各自许可下另行引入。
