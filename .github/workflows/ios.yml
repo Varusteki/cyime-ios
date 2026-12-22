@@ -17,9 +17,10 @@ concurrency:
 jobs:
   build-test-package:
     name: Test & Package (unsigned IPA)
-    # 注意：预编译 librime 只有 ios-arm64 + ios-arm64-simulator 切片，
-    # 模拟器测试必须在 Apple Silicon 的 macOS runner 上跑。
-    runs-on: macos-15
+    # 预编译 librime 同时含 ios-arm64 与 ios-arm64_x86_64-simulator 切片。
+    # 使用 x64 runner（macos-15-intel）：GitHub 公共仓库的 macOS arm64 hosted runner
+    # 在高峰期常因容量不足 15 分钟内无法被调度（job was not acquired by Runner）。
+    runs-on: macos-15-intel
     timeout-minutes: 45
 
     steps:
@@ -32,10 +33,6 @@ jobs:
           uname -m
           xcodebuild -version
           swift --version
-          if [ "$(uname -m)" != "arm64" ]; then
-            echo "::error::当前 runner 是 $(uname -m)，预编译 librime 仅含 arm64 切片，需要 Apple Silicon runner（macos-15 标准 runner）。"
-            exit 1
-          fi
 
       - name: Install XcodeGen
         run: |
@@ -47,9 +44,9 @@ jobs:
         uses: actions/cache@v4
         with:
           path: build/vendor-cache
-          key: librime-xcframeworks-librimekit-v0.1.0
+          key: hamster-frameworks-6fdc80b2bec64dd2f15d29f60e44c78f2b27b571
 
-      - name: Fetch librime xcframeworks (pinned sha256)
+      - name: Fetch librime xcframeworks (pinned Hamster commit)
         run: |
           chmod +x Scripts/*.sh
           Scripts/fetch-librime-ios.sh
