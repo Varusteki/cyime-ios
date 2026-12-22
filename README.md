@@ -2,16 +2,18 @@
 
 [![iOS Build, Test & Unsigned IPA](https://github.com/Varusteki/cyime-ios/actions/workflows/ios.yml/badge.svg)](https://github.com/Varusteki/cyime-ios/actions/workflows/ios.yml)
 
-路线 B 的 iOS 移植工程：**双 Target（主 App + 键盘扩展）+ RimeKit（librime 1.16.1）+ 端到端单测**，
+路线 B 的 iOS 移植工程：**双 Target（主 App + 键盘扩展）+ RimeKit（librime）+ 端到端单测**，
 当前处于 **M0**：验证「librime 初始化 → 部署最小 Rime 方案 → 输入 `nihao` → 候选「你好」→ 上屏」整条链路，
 并通过 **GitHub Actions（macOS x64 runner，`macos-15-intel`）** 自动测试、打包未签名 IPA。
 
 架构设计见 [`docs/architecture.md`](docs/architecture.md)。
 
 > **验证状态**
-> - 本机（Windows，Swift 6.4.2）：`CoreKit` 6 个用例、`StorageKit` 2 个用例通过；全部 Swift 源码 `swiftc -parse` 通过。
-> - CI（GitHub Actions `macos-15-intel`）：`fetch → xcodegen → test（Core / Storage / RimeKit 模拟器）→ 未签名 IPA`，以 Actions 运行结果为准。
-> - `RimeKit` 的编译/单测与 Xcode 构建在本地 Windows 无法执行，首次落地以 CI 日志为准（见第 4 节）。
+> - CI（GitHub Actions `macos-15-intel`）：`fetch → xcodegen → test → 未签名 IPA` 全绿；14 个用例全部通过
+>   （CoreKit 6 + StorageKit 2 + RimeKit 6，模拟器内真实跑通 `nihao` → 候选「你好」→ 空格上屏「你好」），
+>   产出 `CyIME-unsigned.ipa`（约 1.2 MB，含 `PlugIns/CyIMEKeyboard.appex`）。
+> - 首次构建约 13 分钟（主要是 RimeKit + 模拟器测试的首次编译）；macOS runner 偶尔排队，以 Actions 页面为准。
+> - 本机无法执行 Xcode 构建（Windows），本地验证仅覆盖 `CoreKit` / `StorageKit` 的 `swift test` 与语法检查。
 
 ---
 
@@ -118,7 +120,7 @@ RimeKit 用例清单（`Packages/RimeKit/Tests/RimeKitTests/RimeEngineTests.swif
      `Config/CyIME.entitlements`、`Config/CyIMEKeyboard.entitlements` 的 App Group 字面量后重新跑
      `Scripts/bootstrap.sh` 与 `Scripts/package-unsigned-ipa.sh`。
 3. **App Group**：默认 `group.com.cyletix.cyime`，需在开发者后台创建并勾选到两个 App ID；
-   付费账号才支持。免费个人签名账号没有 App Group，齿轮会退回沙盒降级模式（引擎可跑，但与主 App 不共享配置）。
+   付费账号才支持。免费个人签名账号没有 App Group，运行时自动退回沙盒降级模式（引擎可跑，但与主 App 不共享配置）。
 4. **完全访问**：安装后到 设置 → 通用 → 键盘 → 键盘 → 添加 CyIME → 打开「允许完全访问」（M1 起扩展需要它）。
 5. 自用侧载无需 App Store / TestFlight；对外分发二进制时按 GPLv3 需同步提供对应源码。
 
@@ -139,7 +141,9 @@ RimeKit 用例清单（`Packages/RimeKit/Tests/RimeKitTests/RimeEngineTests.swif
 
 - 键盘扩展只是骨架页（3 个按钮），未接 Rime 引擎、无 14 键建盘；这是 M1 的内容。
 - 主 App 仅自测页；方案管理、主题编辑、备份恢复均未实现。
-- 若在本地 Mac 首次编译出现签名/头文件/链接问题，优先检查：
+- 进程限制：librime（glog）每个进程只能初始化一次，`RimeEngine.shutdown()` 之后同一进程不能再次初始化；
+  主 App 自测与 RimeKit 单测均按「一个进程一个引擎」使用，后续改动不要反复 finalize/initialize。
+- 若在本地 Mac 首次编译遇到头文件/链接问题，优先检查：
   1. `Vendor/` 下 7 个 xcframework 是否齐全（`fetch-librime-ios.sh` 是否成功完成）；
   2. 是否用 `Scripts/bootstrap.sh` 重新生成工程（不要手改生成的 `.xcodeproj`）；
   3. 模拟器架构：预编译产物含 `ios-arm64`、`ios-arm64_x86_64-simulator` 切片，真机与两类 Mac 模拟器均支持。
